@@ -7,6 +7,7 @@ import {
   signal,
   viewChild
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MealPlanDraftService } from '../../core/meal-plans/meal-plan-draft.service';
 import { MealPlanRepositoryService } from '../../core/meal-plans/meal-plan-repository.service';
@@ -20,13 +21,13 @@ import {
   formatRecipeQuantity,
   inferRecipeIngredientAmount,
   scaleRecipeIngredientLine,
-  scaleRecipeQuantity,
-  SupportedRecipeServings
+  scaleRecipeQuantity
 } from '../../core/recipes/recipe-scaling';
 import { RecipeFavoriteButtonComponent } from '../../features/recipes/recipe-favorite-button.component';
 import { UiAlertComponent } from '../../ui/alert/ui-alert.component';
 import { UiButtonComponent } from '../../ui/button/ui-button.component';
 import { UiIconComponent } from '../../ui/icon/ui-icon.component';
+import { UiInputComponent } from '../../ui/input/ui-input.component';
 import { UiPopoverComponent } from '../../ui/popover/ui-popover.component';
 import { UiTabsComponent } from '../../ui/tabs/ui-tabs.component';
 import { UiToastService } from '../../ui/toast/ui-toast.service';
@@ -34,11 +35,13 @@ import { UiToastService } from '../../ui/toast/ui-toast.service';
 @Component({
   selector: 'app-recipe-detail-page',
   imports: [
+    NgTemplateOutlet,
     RecipeFavoriteButtonComponent,
     RouterLink,
     UiAlertComponent,
     UiButtonComponent,
     UiIconComponent,
+    UiInputComponent,
     UiPopoverComponent,
     UiTabsComponent
   ],
@@ -47,9 +50,16 @@ import { UiToastService } from '../../ui/toast/ui-toast.service';
       class="page recipe-detail-page"
       [class.recipe-detail-page--edge-to-edge]="loading() || !!recipe()"
     >
-      <a class="recipe-back-link" [routerLink]="backLink" [queryParams]="backQueryParams">
-        <span class="recipe-back-icon" aria-hidden="true">←</span>
-        <span class="recipe-back-label">{{ backLabel }}</span>
+      <a
+        class="recipe-back-link ui-button ui-button--ghost ui-button--sm"
+        [routerLink]="backLink"
+        [queryParams]="backQueryParams"
+        [attr.aria-label]="backLabel"
+      >
+        <span class="ui-button-content">
+          <span class="recipe-back-icon" aria-hidden="true">←</span>
+          <span class="recipe-back-label ui-button-label">{{ backLabel }}</span>
+        </span>
       </a>
 
       @if (error()) {
@@ -78,14 +88,19 @@ import { UiToastService } from '../../ui/toast/ui-toast.service';
             }
           </div>
           <div class="recipe-detail-heading">
-            <div class="recipe-detail-title">
-              <h1>{{ currentRecipe.title }}</h1>
+            <ng-template #favoriteAction>
               <app-recipe-favorite-button
                 [recipeTitle]="currentRecipe.title"
                 [favorite]="currentRecipe.isFavorite"
                 [pending]="favoritePending()"
                 (favoriteChange)="setFavorite($event)"
               ></app-recipe-favorite-button>
+            </ng-template>
+            <div class="recipe-detail-title">
+              <h1>{{ currentRecipe.title }}</h1>
+              <div class="recipe-detail-mobile-favorite">
+                <ng-container [ngTemplateOutlet]="favoriteAction"></ng-container>
+              </div>
             </div>
             <div class="recipe-detail-meta">
               @if (currentRecipe.minutes) {
@@ -93,37 +108,55 @@ import { UiToastService } from '../../ui/toast/ui-toast.service';
                 <span aria-hidden="true">•</span>
               }
               <ui-popover
+                #servingsPicker
                 placement="bottom-start"
-                triggerLabel="Choose recipe servings"
+                panelRole="dialog"
+                autoClose="outside"
+                [triggerLabel]="'Change recipe servings, currently ' + selectedServings()"
                 panelLabel="Recipe servings"
+                (openChange)="prepareServings($event)"
               >
                 <span popover-trigger class="recipe-serving-trigger">
-                  {{ selectedServings() }} servings
+                  {{ selectedServings() }} {{ selectedServings() === 1 ? 'serving' : 'servings' }}
                   <ui-icon class="ui-popover-caret" name="chevron-down" size="sm"></ui-icon>
                 </span>
-                <div popover-panel class="ui-popover-menu recipe-serving-menu">
-                  @for (servings of servingOptions; track servings) {
-                    <button
-                      type="button"
-                      class="ui-popover-action"
-                      [class.ui-popover-action--active]="selectedServings() === servings"
-                      [attr.aria-current]="selectedServings() === servings ? 'true' : null"
-                      (click)="setServings(servings.toString())"
-                    >{{ servings }} servings</button>
-                  }
+                <div popover-panel class="recipe-serving-menu">
+                  <ui-input
+                    label="Servings"
+                    type="number"
+                    [value]="draftServings()"
+                    [errorText]="servingsError()"
+                    (valueChange)="editServings($event)"
+                    (submitted)="applyServings(servingsPicker)"
+                  ></ui-input>
+                  <div class="recipe-serving-actions">
+                    @if (selectedServings() !== currentRecipe.baseServings) {
+                      <ui-button
+                        variant="ghost"
+                        size="sm"
+                        (clicked)="setServings(currentRecipe.baseServings, servingsPicker)"
+                      >Use original</ui-button>
+                    }
+                    <ui-button variant="primary" size="sm" (clicked)="applyServings(servingsPicker)">
+                      Apply
+                    </ui-button>
+                  </div>
                 </div>
               </ui-popover>
             </div>
-            @if (planningWeekKey) {
-              <div class="recipe-detail-actions">
+            @if (currentRecipe.source; as source) {
+              <a class="recipe-detail-mobile-source" [href]="source.url" target="_blank" rel="noopener noreferrer">
+                {{ source.author ? 'Recipe source · ' + source.author : 'Recipe source' }}
+              </a>
+            }
+            <div class="recipe-detail-actions">
+              @if (planningWeekKey) {
                 <ui-button
                   variant="primary"
                   [disabled]="addedToPlan()"
                   (clicked)="addToPlan()"
                 >{{ addedToPlan() ? 'Added to plan' : 'Add to plan' }}</ui-button>
-              </div>
-            } @else {
-              <div class="recipe-detail-actions">
+              } @else {
                 @if (plannedMealEntryId()) {
                   <ui-button
                     variant="secondary"
@@ -134,8 +167,26 @@ import { UiToastService } from '../../ui/toast/ui-toast.service';
                   >{{ cooked() ? 'Cooked' : 'Cooked?' }}</ui-button>
                 }
                 <ui-button variant="primary" (clicked)="startCooking()">Start cooking</ui-button>
-              </div>
-            }
+              }
+              <ng-container [ngTemplateOutlet]="favoriteAction"></ng-container>
+              @if (currentRecipe.source; as source) {
+                @let sourceLabel = source.author
+                  ? 'Open recipe by ' + source.author + ' in a new tab'
+                  : 'Open original recipe in a new tab';
+                <a
+                  class="ui-icon-button ui-icon-button--ghost ui-icon-button--sm"
+                  [href]="source.url"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  [attr.aria-label]="sourceLabel"
+                  [attr.title]="sourceLabel"
+                >
+                  <span class="ui-icon-button-icon ui-icon-button-layer">
+                    <ui-icon name="external-link" size="sm"></ui-icon>
+                  </span>
+                </a>
+              }
+            </div>
           </div>
         </header>
 
@@ -311,7 +362,9 @@ export class RecipeDetailPageComponent implements OnInit {
   protected readonly updatingCooked = signal(false);
   protected readonly favoritePending = signal(false);
   protected readonly plannedMealEntryId = signal<string | null>(null);
-  protected readonly selectedServings = signal<SupportedRecipeServings>(4);
+  protected readonly selectedServings = signal(4);
+  protected readonly draftServings = signal('');
+  protected readonly servingsError = signal<string | undefined>(undefined);
   protected readonly activeContent = signal<'cookware' | 'ingredients' | 'instructions'>('ingredients');
   protected readonly addedToPlan = signal(
     this.route.snapshot.queryParamMap.get('planned') === '1' ||
@@ -325,7 +378,6 @@ export class RecipeDetailPageComponent implements OnInit {
   );
   private readonly recipeTabs = viewChild<ElementRef<HTMLElement>>('recipeTabs');
   private readonly directions = viewChild<ElementRef<HTMLElement>>('directions');
-  protected readonly servingOptions: SupportedRecipeServings[] = [2, 4, 6];
   protected readonly contentTabs = [
     { label: 'Cookware', value: 'cookware' },
     { label: 'Ingredients', value: 'ingredients' },
@@ -336,11 +388,27 @@ export class RecipeDetailPageComponent implements OnInit {
     void this.loadRecipe();
   }
 
-  protected setServings(value: string): void {
-    const servings = Number(value);
-    if (servings === 2 || servings === 4 || servings === 6) {
-      this.selectedServings.set(servings);
+  protected prepareServings(open: boolean): void {
+    if (open) this.editServings(String(this.selectedServings()));
+  }
+
+  protected editServings(value: string): void {
+    this.draftServings.set(value);
+    this.servingsError.set(undefined);
+  }
+
+  protected applyServings(picker: UiPopoverComponent): void {
+    const servings = Number(this.draftServings());
+    if (!Number.isSafeInteger(servings) || servings < 1) {
+      this.servingsError.set('Enter a whole number greater than zero.');
+      return;
     }
+    this.setServings(servings, picker);
+  }
+
+  protected setServings(servings: number, picker: UiPopoverComponent): void {
+    this.selectedServings.set(servings);
+    picker.close(true);
   }
 
   protected setActiveContent(value: string): void {
@@ -468,9 +536,7 @@ export class RecipeDetailPageComponent implements OnInit {
           : Promise.resolve(null)
       ]);
       this.recipe.set(recipe);
-      if (recipe.baseServings === 2 || recipe.baseServings === 4 || recipe.baseServings === 6) {
-        this.selectedServings.set(recipe.baseServings);
-      }
+      this.selectedServings.set(recipe.baseServings);
       if (plan && this.requestedMealPlanEntry) {
         const plannedMeal = plan.meals.find(
           (meal) => meal.entryId === this.requestedMealPlanEntry && meal.recipe.id === recipe.id

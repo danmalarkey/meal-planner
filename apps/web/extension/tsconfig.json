@@ -1,0 +1,11 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "rootDir": "../../..",
+    "noPropertyAccessFromIndexSignature": false,
+    "types": [],
+    "paths": { "npm:parse5@7.3.0": ["../node_modules/parse5-recipe"] }
+  },
+  "include": ["*.ts"]
+}

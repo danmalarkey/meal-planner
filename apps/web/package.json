@@ -11,6 +11,7 @@
     "start": "./scripts/run-ng.sh serve --port 4300",
     "prebuild": "node ./scripts/generate-runtime-env.mjs && npm run audit:design-system",
     "build": "CI=1 ./scripts/run-ng.sh build --no-progress",
+    "build:extension": "tsc --project extension/tsconfig.json && node ./scripts/build-extension.mjs",
     "audit:design-system": "node ./scripts/check-design-system.mjs",
     "import:mealime": "node ./scripts/import-mealime.mjs",
     "test:importer": "node --test ./scripts/lib/*.test.mjs",
@@ -37,6 +38,7 @@
     "@angular/cli": "^22.1.8",
     "@angular/compiler-cli": "^22.1.7",
     "@types/jasmine": "~5.1.0",
+    "esbuild": "0.28.2",
     "istanbul-lib-instrument": "^6.0.3",
     "jasmine-core": "~5.2.0",
     "karma": "~6.4.0",
@@ -44,6 +46,7 @@
     "karma-coverage": "~2.2.0",
     "karma-jasmine": "~5.1.0",
     "karma-jasmine-html-reporter": "~2.1.0",
+    "parse5-recipe": "npm:parse5@7.3.0",
     "typescript": "~6.0.3",
     "wrangler": "^4.158.0"
   }

@@ -1,10 +1,12 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
+import { extensionRecipeParam, isExtensionRecipeId, requestExtensionRecipe } from '../../core/recipes/recipe-extension';
 import {
   RecipeRepositoryService,
   RecipeSummary
 } from '../../core/recipes/recipe-repository.service';
 import { RecipeCardComponent } from '../../features/recipes/recipe-card.component';
+import { RecipeImportDrawerService } from '../../features/recipes/recipe-import-drawer.service';
 import {
   RecipeScope,
   RecipeScopeFilterComponent
@@ -38,6 +40,16 @@ type RecipeTimeFilter = 'any' | 'up-to-30' | '31-to-45' | 'over-45';
     <section class="page recipe-library-page">
       <header class="page-header">
         <h1>{{ pageTitle }}</h1>
+        @if (libraryView === 'all') {
+          <ui-button
+            variant="primary"
+            size="sm"
+            iconLeading="add"
+            ariaHasPopup="dialog"
+            [ariaExpanded]="recipeImport.open()"
+            (clicked)="recipeImport.show()"
+          >Add recipe</ui-button>
+        }
       </header>
 
       @if (error()) {
@@ -168,6 +180,7 @@ export class RecipeLibraryPageComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly repository = inject(RecipeRepositoryService);
   private readonly toast = inject(UiToastService);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly recipes = signal<RecipeSummary[]>([]);
   protected readonly libraryView: RecipeScope =
@@ -176,6 +189,7 @@ export class RecipeLibraryPageComponent implements OnInit {
   protected readonly recipeDetailQueryParams =
     this.libraryView === 'favorites' ? { returnTo: '/favorites' } : null;
   protected readonly query = signal('');
+  protected readonly recipeImport = inject(RecipeImportDrawerService);
   protected readonly filtersOpen = signal(false);
   protected readonly timeFilter = signal<RecipeTimeFilter>('any');
   protected readonly servingsFilter = signal('any');
@@ -240,6 +254,28 @@ export class RecipeLibraryPageComponent implements OnInit {
 
   ngOnInit(): void {
     void this.loadRecipes();
+    const extensionId = this.route.snapshot.queryParamMap.get(extensionRecipeParam);
+    if (this.libraryView === 'all' && isExtensionRecipeId(extensionId)) {
+      void this.reviewExtensionRecipe(extensionId);
+    }
+  }
+
+  private async reviewExtensionRecipe(id: string): Promise<void> {
+    const recipe = await requestExtensionRecipe(id);
+    if (this.destroyRef.destroyed || this.route.snapshot.queryParamMap.get(extensionRecipeParam) !== id) return;
+
+    if (recipe) {
+      this.recipeImport.show(recipe);
+    } else {
+      this.toast.error('Couldn’t open the recipe. Go back to the recipe page and try the extension again.');
+    }
+
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { [extensionRecipeParam]: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true
+    });
   }
 
   protected openFilters(): void {

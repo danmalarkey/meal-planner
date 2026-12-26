@@ -97,6 +97,11 @@ export function buildRoutes(includeDesignSystem: boolean): Routes {
 
   return [
     {
+      path: 'extension/session',
+      loadComponent: () => import('./pages/recipes/recipe-extension-session.component')
+        .then((module) => module.RecipeExtensionSessionComponent)
+    },
+    {
       path: 'signin',
       component: AuthShellLayoutComponent,
       canActivate: [redirectAuthenticatedUserGuard],

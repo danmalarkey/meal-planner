@@ -1,0 +1,24 @@
+.recipe-import-fields {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.recipe-import-numbers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.recipe-import-photo-field {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.recipe-import-photo {
+  display: block;
+  width: 100%;
+  max-height: 12rem;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-md);
+  object-fit: cover;
+}

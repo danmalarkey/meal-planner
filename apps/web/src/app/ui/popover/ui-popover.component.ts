@@ -190,6 +190,11 @@ export class UiPopoverComponent implements OnDestroy {
       return;
     }
 
+    const target = event.target as HTMLElement | null;
+    if (target?.matches('input, textarea, select') && event.key !== 'Escape') {
+      return;
+    }
+
     const items = this.getFocusableItems();
 
     if (items.length === 0) {
@@ -246,7 +251,7 @@ export class UiPopoverComponent implements OnDestroy {
     queueMicrotask(() => this.focusPanelItem(focusTarget));
   }
 
-  protected close(restoreFocus = false): void {
+  close(restoreFocus = false): void {
     if (!this.isRendered()) {
       return;
     }

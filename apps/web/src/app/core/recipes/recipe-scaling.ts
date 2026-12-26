@@ -1,7 +1,3 @@
-export const SUPPORTED_RECIPE_SERVINGS = [2, 4, 6] as const;
-
-export type SupportedRecipeServings = (typeof SUPPORTED_RECIPE_SERVINGS)[number];
-
 const DISPLAY_FRACTIONS = [
   { value: 1 / 8, glyph: '⅛' },
   { value: 1 / 6, glyph: '⅙' },
@@ -44,10 +40,13 @@ export interface RecipeIngredientAmount {
 
 export function recipeScaleFactor(
   baseServings: number,
-  targetServings: SupportedRecipeServings
+  targetServings: number
 ): number {
   if (!Number.isFinite(baseServings) || baseServings <= 0) {
     throw new Error('Recipe base servings must be greater than zero.');
+  }
+  if (!Number.isSafeInteger(targetServings) || targetServings <= 0) {
+    throw new Error('Recipe servings must be a positive whole number.');
   }
 
   return targetServings / baseServings;
@@ -56,7 +55,7 @@ export function recipeScaleFactor(
 export function scaleRecipeQuantity(
   baseQuantity: number | null,
   baseServings: number,
-  targetServings: SupportedRecipeServings
+  targetServings: number
 ): number | null {
   if (baseQuantity === null) return null;
   return baseQuantity * recipeScaleFactor(baseServings, targetServings);
@@ -135,7 +134,7 @@ export function inferRecipeIngredientAmount(
 export function scaleRecipeIngredientLine(
   line: string,
   baseServings: number,
-  targetServings: SupportedRecipeServings
+  targetServings: number
 ): string {
   if (baseServings === targetServings) return line;
 
@@ -180,7 +179,7 @@ export function scaleRecipeIngredientLine(
   );
 }
 
-function parseDisplayQuantity(value: string): number {
+export function parseDisplayQuantity(value: string): number {
   const fractionGlyph = [...value].find((character) => INPUT_FRACTIONS.has(character));
   const wholeMatch = value.match(/\d+(?:\.\d+)?/);
   return (

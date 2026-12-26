@@ -4,9 +4,14 @@ import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router
 import { filter, map, startWith } from 'rxjs';
 import { AuthNavigationService } from '../core/auth/auth-navigation.service';
 import { SupabaseAuthService } from '../core/auth/supabase-auth.service';
+import { RecipeImportResult } from '../core/recipes/recipe-import';
 import { AccountMenuComponent } from '../features/account/account-menu.component';
+import { RecipeImportDrawerComponent } from '../features/recipes/recipe-import-drawer.component';
+import { RecipeImportDrawerService } from '../features/recipes/recipe-import-drawer.service';
 import { UiBrandComponent } from '../ui/brand/ui-brand.component';
+import { UiIconButtonComponent } from '../ui/icon-button/ui-icon-button.component';
 import { UiIconComponent } from '../ui/icon/ui-icon.component';
+import { UiToastService } from '../ui/toast/ui-toast.service';
 
 export type PrimaryNavigationSection = 'meal-plan' | 'groceries' | 'recipes' | null;
 
@@ -25,11 +30,14 @@ export function primaryNavigationSection(url: string): PrimaryNavigationSection 
   selector: 'app-shell-layout',
   imports: [
     AccountMenuComponent,
+    RecipeImportDrawerComponent,
     RouterLink,
     RouterOutlet,
     UiBrandComponent,
+    UiIconButtonComponent,
     UiIconComponent
   ],
+  providers: [RecipeImportDrawerService],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="app-shell">
@@ -64,25 +72,45 @@ export function primaryNavigationSection(url: string): PrimaryNavigationSection 
               <span>Recipes</span>
             </a>
           </nav>
-          @if (auth.enabled()) {
-            <app-account-menu
-              [userName]="auth.userName()"
-              [userInitials]="auth.userInitials()"
-              [userMeta]="auth.userMeta()"
-              (signOutRequested)="signOut()"
-            ></app-account-menu>
-          }
+          <div class="app-shell-actions">
+            <ui-icon-button
+              icon="add"
+              ariaLabel="Add recipe"
+              tooltip="Add recipe"
+              ariaHasPopup="dialog"
+              [ariaExpanded]="recipeImport.open()"
+              (clicked)="recipeImport.show()"
+            />
+            @if (auth.enabled()) {
+              <app-account-menu
+                [userName]="auth.userName()"
+                [userInitials]="auth.userInitials()"
+                [userMeta]="auth.userMeta()"
+                (signOutRequested)="signOut()"
+              ></app-account-menu>
+            }
+          </div>
         </div>
       </header>
       <main class="app-main">
         <router-outlet></router-outlet>
       </main>
+      @if (recipeImport.open()) {
+        @defer (on immediate) {
+          <app-recipe-import-drawer
+            [initialDraft]="recipeImport.initialDraft()"
+            (closed)="recipeImport.close()"
+            (saved)="openImportedRecipe($event)"
+          />
+        }
+      }
     </div>
   `
 })
 export class AppShellLayoutComponent {
   private readonly router = inject(Router);
   private readonly authNavigation = inject(AuthNavigationService);
+  private readonly toast = inject(UiToastService);
   private readonly currentUrl = toSignal(
     this.router.events.pipe(
       filter((event): event is NavigationEnd => event instanceof NavigationEnd),
@@ -93,6 +121,13 @@ export class AppShellLayoutComponent {
   );
   protected readonly auth = inject(SupabaseAuthService);
   protected readonly navigationSection = computed(() => primaryNavigationSection(this.currentUrl()));
+  protected readonly recipeImport = inject(RecipeImportDrawerService);
+
+  protected openImportedRecipe({ id, photoSkipped }: RecipeImportResult): void {
+    this.recipeImport.close();
+    this.toast.success(photoSkipped ? 'Recipe saved without a photo.' : 'Recipe saved.');
+    void this.router.navigate(['/recipes', id]);
+  }
 
   protected async signOut(): Promise<void> {
     if (await this.auth.signOut()) {

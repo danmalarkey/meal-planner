@@ -22,6 +22,18 @@ describe('grocery categories', () => {
     expect(inferGroceryCategory('Sprite - 5 12pks')).toBe('Beverages');
   });
 
+  it('groups pet food, treats, and supplies while keeping human food in regular categories', () => {
+    expect(GROCERY_CATEGORIES).toContain('Pet supplies');
+    expect(inferGroceryCategory('Chicken dog treats')).toBe('Pet supplies');
+    expect(inferGroceryCategory('Dental chews for cats')).toBe('Pet supplies');
+    expect(inferGroceryCategory('Cat litter')).toBe('Pet supplies');
+    expect(inferGroceryCategory('Fish food')).toBe('Pet supplies');
+    expect(inferGroceryCategory('Bird seed')).toBe('Pet supplies');
+    expect(inferGroceryCategory('Hot dog buns')).not.toBe('Pet supplies');
+    expect(inferGroceryCategory('Animal crackers')).not.toBe('Pet supplies');
+    expect(inferGroceryCategory('Dog treats', null, 'Household')).toBe('Household');
+  });
+
   it('does not classify similarly named food and household items as beverages', () => {
     expect(inferGroceryCategory('water chestnuts')).not.toBe('Beverages');
     expect(inferGroceryCategory('cake pop')).not.toBe('Beverages');

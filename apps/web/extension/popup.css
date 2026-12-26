@@ -1,0 +1,46 @@
+:root {
+  color-scheme: light;
+  font-family: system-ui, sans-serif;
+  color: #111827;
+  background: #fff;
+}
+
+body {
+  box-sizing: border-box;
+  width: 18rem;
+  max-width: 100vw;
+  margin: 0;
+  padding: 1rem;
+}
+
+h1 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+p {
+  margin: 0.5rem 0 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+button {
+  min-height: 2.5rem;
+  margin-top: 0.75rem;
+  padding-inline: 0.875rem;
+  border: 0;
+  border-radius: 0.5rem;
+  color: #fff;
+  background: #5e682c;
+  font: inherit;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #4c5523;
+}
+
+button:focus-visible {
+  outline: 2px solid #4c5523;
+  outline-offset: 3px;
+}

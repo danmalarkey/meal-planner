@@ -1,6 +1,14 @@
 import { Injectable, inject } from '@angular/core';
-import { SupabaseClient } from '@supabase/supabase-js';
+import { FunctionsHttpError, SupabaseClient } from '@supabase/supabase-js';
+import { HouseholdContextService } from '../households/household-context.service';
 import { SUPABASE_CLIENT } from '../supabase/supabase-client';
+import { parseImportedIngredient, RecipeImportDraft, RecipeImportPreview, RecipeImportResult } from './recipe-import';
+import { getRecipeSource, RecipeSource } from './recipe-source';
+
+export interface RecipeImportSession {
+  householdId: string;
+  accessToken: string;
+}
 
 export interface RecipeSummary {
   id: string;
@@ -27,6 +35,7 @@ export interface RecipeStep {
 }
 
 export interface RecipeDetail extends RecipeSummary {
+  source?: RecipeSource | null;
   ingredients: RecipeIngredient[];
   steps: RecipeStep[];
   cookware: Array<{ position: number; name: string }>;
@@ -40,6 +49,11 @@ interface RecipeRow {
   image_storage_path: string | null;
   dietary_metadata: { assessment?: unknown } | null;
   favorites: Array<{ user_id: string }> | null;
+}
+
+interface RecipeDetailRow extends RecipeRow {
+  source_provider: string;
+  source_metadata: Record<string, unknown> | null;
 }
 
 interface SignedImageUrl {
@@ -64,6 +78,7 @@ const RECIPE_SUMMARY_SELECT =
 @Injectable({ providedIn: 'root' })
 export class RecipeRepositoryService {
   private readonly client = inject<SupabaseClient | null>(SUPABASE_CLIENT, { optional: true });
+  private readonly household = inject(HouseholdContextService);
   private recipeListRequest: ExpiringRequest<RecipeSummary[]> | null = null;
   private readonly recipeSummaryById = new Map<string, ExpiringValue<RecipeSummary>>();
   private readonly recipeDetailRequests = new Map<string, ExpiringRequest<RecipeDetail>>();
@@ -73,6 +88,38 @@ export class RecipeRepositoryService {
     this.client?.auth.onAuthStateChange((event) => {
       if (event === 'SIGNED_OUT') this.clearCache();
     });
+  }
+
+  previewImport(url: string): Promise<RecipeImportPreview> {
+    return this.invokeImport<RecipeImportPreview>({ action: 'preview', url });
+  }
+
+  previewImportPhoto(url: string, session?: RecipeImportSession): Promise<Pick<RecipeImportPreview, 'imagePreview'>> {
+    return this.invokeImport<Pick<RecipeImportPreview, 'imagePreview'>>({ action: 'preview-photo', url }, session);
+  }
+
+  async saveImport(recipeId: string, recipe: RecipeImportDraft, session?: RecipeImportSession): Promise<RecipeImportResult> {
+    const result = await this.invokeImport<RecipeImportResult>({
+      action: 'save',
+      recipeId,
+      recipe: { ...recipe, ingredients: recipe.ingredients.map(parseImportedIngredient) }
+    }, session);
+    this.recipeListRequest = null;
+    return result;
+  }
+
+  private async invokeImport<T>(body: Record<string, unknown>, session?: RecipeImportSession): Promise<T> {
+    const householdId = session?.householdId ?? (await this.household.get()).id;
+    const { data, error } = await this.requiredClient().functions.invoke<T>('import-recipe', {
+      body: { ...body, householdId },
+      ...(session && { headers: { Authorization: `Bearer ${session.accessToken}` } })
+    });
+    if (error instanceof FunctionsHttpError) {
+      const details = await error.context.json().catch(() => null);
+      if (typeof details?.error === 'string') throw new Error(details.error);
+    }
+    if (error || !data) throw new Error('Recipe import is unavailable right now. Try again.');
+    return data;
   }
 
   listRecipes(): Promise<RecipeSummary[]> {
@@ -156,7 +203,7 @@ export class RecipeRepositoryService {
     const [recipeResult, ingredientResult, stepResult, cookwareResult] = await Promise.all([
       client
         .from('recipes')
-        .select(RECIPE_SUMMARY_SELECT)
+        .select(`${RECIPE_SUMMARY_SELECT},source_provider,source_metadata`)
         .eq('id', recipeId)
         .single(),
       client
@@ -181,13 +228,14 @@ export class RecipeRepositoryService {
     if (stepResult.error) throw stepResult.error;
     if (cookwareResult.error) throw cookwareResult.error;
 
-    const row = recipeResult.data as RecipeRow;
+    const row = recipeResult.data as RecipeDetailRow;
     const signedUrls = await this.getSignedImageUrls(
       row.image_storage_path ? [row.image_storage_path] : []
     );
 
     const recipe = {
       ...this.summary(row, signedUrls),
+      source: getRecipeSource(row.source_provider, row.source_metadata),
       ingredients: (ingredientResult.data ?? []).map((ingredient) => ({
         position: ingredient.position as number,
         normalizedQuantity: ingredient.normalized_quantity as number | null,

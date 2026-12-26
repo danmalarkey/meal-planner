@@ -18,6 +18,7 @@ export const GROCERY_CATEGORIES = [
   'Beverages',
   'Pantry & Other',
   'Household',
+  'Pet supplies',
   'Other'
 ] as const;
 
@@ -36,6 +37,7 @@ const SODA_BEVERAGE = /\bsoda\b/i;
 const NON_BEVERAGE_SODA = /\b(?:baking|washing)\s+soda\b|\bsoda\s+bread\b/i;
 const POP_BEVERAGE = /^(?:(?:cherry|cream|diet|grape|orange|root beer)\s+)?pop$/i;
 const WATER_BEVERAGE = /^(?:(?:bottled|coconut|flavored|flavoured|mineral|sparkling|tonic)\s+)?water$/i;
+const PET_SUPPLY = /\b(?:pet|animal|dog|puppy|cat|kitten|rabbit|hamster|ferret|guinea pig|bird|fish)\s+(?:food|treats?|chews?|kibble|litter|pellets?)\b|\b(?:treats?|chews?|food|kibble) for (?:dogs?|cats?|pets?|puppies|kittens?|rabbits?|hamsters?|birds?|fish)\b|\bbird\s?seed\b/i;
 const PACKAGING_SUFFIX = /\s+[-–—]\s+(?:\d+(?:\.\d+)?\s*)+(?:packs?|pks?|cases?|cans?|bottles?|boxes?|ct|count|oz|fl\s*oz|lb|lbs|g|kg|ml|l)?\s*$/i;
 const TRAILING_SIZE = /\s+(?:\d+\s+)?\d+(?:\.\d+)?\s*(?:packs?|pks?|cases?|cans?|bottles?|boxes?|ct|count|oz|fl\s*oz|lb|lbs|g|kg|ml|l)\s*$/i;
 
@@ -66,6 +68,7 @@ export function inferGroceryCategory(
   const normalizedName = normalizeGroceryItemName(name);
   const localOverride = LOCAL_CATEGORY_OVERRIDES.get(normalizedName);
   if (localOverride) return localOverride;
+  if (PET_SUPPLY.test(normalizedName)) return 'Pet supplies';
 
   const isSoda = SODA_BEVERAGE.test(normalizedName) && !NON_BEVERAGE_SODA.test(normalizedName);
   if (

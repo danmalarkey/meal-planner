@@ -7,14 +7,16 @@ import { UiIconComponent } from '../../ui/icon/ui-icon.component';
   template: `
     <button
       type="button"
-      class="recipe-favorite-button"
+      class="recipe-favorite-button ui-icon-button ui-icon-button--ghost ui-icon-button--sm"
       [class.recipe-favorite-button--active]="favorite()"
       [disabled]="pending()"
       [attr.aria-label]="favoriteLabel()"
       [attr.aria-pressed]="favorite()"
       (click)="favoriteChange.emit(!favorite())"
     >
-      <ui-icon name="star" size="sm" [filled]="favorite()"></ui-icon>
+      <span class="ui-icon-button-icon ui-icon-button-layer">
+        <ui-icon name="star" size="sm" [filled]="favorite()"></ui-icon>
+      </span>
     </button>
   `,
   styleUrl: './recipe-favorite-button.component.scss',

@@ -11,6 +11,8 @@ import { UiIconButtonVariant, UiIconName, UiSize } from '../ui-types';
       type="button"
       [attr.aria-busy]="loading() ? 'true' : null"
       [attr.aria-label]="ariaLabel()"
+      [attr.aria-haspopup]="ariaHasPopup() ?? null"
+      [attr.aria-expanded]="ariaExpanded() ?? null"
       [attr.title]="tooltip() || null"
       [disabled]="disabled() || loading()"
       [ngClass]="buttonClasses()"
@@ -37,6 +39,8 @@ export class UiIconButtonComponent {
   readonly disabled = input(false);
   readonly loading = input(false);
   readonly ariaLabel = input.required<string>();
+  readonly ariaHasPopup = input<'menu' | 'dialog' | 'listbox' | undefined>(undefined);
+  readonly ariaExpanded = input<boolean | undefined>(undefined);
   readonly tooltip = input<string | undefined>(undefined);
 
   readonly clicked = output<MouseEvent>();

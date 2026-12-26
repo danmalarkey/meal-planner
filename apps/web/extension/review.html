@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en" class="ui-theme-green">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Review recipe · Meal Planner</title>
+    <link rel="stylesheet" href="foundations.css">
+    <link rel="stylesheet" href="review.css">
+    <script src="review.js" defer></script>
+  </head>
+  <body>
+    <header><h1>Review recipe</h1></header>
+    <main class="stack">
+      <p id="status" role="status">Reading this recipe…</p>
+      <form id="review-form" class="stack" hidden>
+        <fieldset class="stack">
+          <img id="photo-preview" alt="Recipe photo preview" hidden>
+          <label>Recipe title <input name="title" maxlength="300" required></label>
+          <div class="columns">
+            <label>Servings <input name="servings" type="number" min="1" max="1000" required></label>
+            <label>Total minutes <input name="minutes" type="number" min="1" max="14400"></label>
+          </div>
+          <label>Ingredients <textarea name="ingredients" rows="6" required aria-describedby="ingredient-hint"></textarea></label>
+          <p id="ingredient-hint" class="hint">One ingredient per line, including its amount.</p>
+          <label>Directions <textarea name="instructions" rows="6" required aria-describedby="direction-hint"></textarea></label>
+          <p id="direction-hint" class="hint">One step per line.</p>
+          <label>Photo link (optional) <input name="imageUrl" type="url" maxlength="2000"></label>
+          <button class="ghost" id="remove-photo" type="button" hidden>Remove photo</button>
+          <a id="source-link" target="_blank" rel="noopener noreferrer">Original recipe</a>
+        </fieldset>
+      </form>
+      <a id="view-saved" target="_blank" rel="noopener noreferrer" hidden>View recipe in Meal Planner</a>
+    </main>
+    <footer class="stack" id="actions" hidden>
+      <p id="account-status" class="hint" role="status"></p>
+      <button id="connect" type="button" hidden>Open Meal Planner sign-in</button>
+      <div class="action-row">
+        <button id="switch-account" class="ghost" type="button" hidden>Meal Planner account</button>
+        <button id="save" type="submit" form="review-form" hidden>Save recipe</button>
+      </div>
+    </footer>
+  </body>
+</html>

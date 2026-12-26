@@ -1,0 +1,68 @@
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100dvh;
+  margin: 0;
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font: var(--font-size-md)/var(--line-height-default) var(--font-family-base);
+}
+
+header, main, footer { padding: var(--space-4); }
+header, footer { border: var(--border-default); border-inline: 0; }
+header { border-top: 0; }
+footer { border-bottom: 0; }
+main { overflow-y: auto; align-content: start; }
+h1, p { margin: 0; }
+h1 { font-size: var(--font-size-lg); }
+
+.stack { display: grid; gap: var(--space-3); }
+.columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+.action-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2); }
+.hint { color: var(--color-text-secondary); font-size: var(--font-size-caption); }
+fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+label { display: grid; gap: var(--space-1); min-width: 0; font-weight: var(--font-weight-medium); }
+a { width: fit-content; color: var(--color-primary-active); }
+input, textarea, button { font: inherit; }
+
+input, textarea {
+  width: 100%;
+  min-height: var(--control-height-sm);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-default);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: inherit;
+}
+
+textarea { resize: vertical; }
+
+button {
+  width: fit-content;
+  min-height: var(--control-height-md);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-control);
+  background: var(--color-primary);
+  color: var(--color-text-inverse);
+  cursor: pointer;
+}
+
+button:hover:enabled { background: var(--color-primary-hover); }
+button:disabled { opacity: 0.6; cursor: default; }
+button.ghost { color: var(--color-text-primary); background: transparent; }
+button.ghost:hover:enabled { background: var(--color-control-hover-surface); border-color: var(--color-control-hover-border); }
+:focus-visible { outline: 2px solid var(--color-primary-active); outline-offset: 2px; }
+
+#photo-preview {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 12rem;
+  border-radius: var(--radius-md);
+  object-fit: cover;
+}
+
+body.connect-window { grid-template-rows: minmax(0, 1fr); }
