@@ -11,6 +11,7 @@ import {
   RecipeSummary
 } from '../../core/recipes/recipe-repository.service';
 import { RecipeCardComponent } from '../../features/recipes/recipe-card.component';
+import { RecipeListRowComponent } from '../../features/recipes/recipe-list-row.component';
 import {
   RecipeScope,
   RecipeScopeFilterComponent
@@ -27,6 +28,7 @@ import { UiInputComponent } from '../../ui/input/ui-input.component';
   selector: 'app-meal-plan-builder-page',
   imports: [
     RecipeCardComponent,
+    RecipeListRowComponent,
     RecipeScopeFilterComponent,
     MealThumbnailStackComponent,
     UiAlertComponent,
@@ -137,18 +139,7 @@ import { UiInputComponent } from '../../ui/input/ui-input.component';
     >
       <div id="meal-plan-review" class="meal-plan-review-list">
         @for (recipe of selectedRecipes(); track recipe.id) {
-          <article class="meal-plan-review-item">
-            <div class="meal-plan-review-image" aria-hidden="true">
-              @if (recipe.imageUrl) {
-                <img [src]="recipe.imageUrl" alt="" />
-              } @else {
-                <span>{{ recipe.title.slice(0, 1) }}</span>
-              }
-            </div>
-            <div class="meal-plan-review-copy">
-              <h3>{{ recipe.title }}</h3>
-              <p>4 servings</p>
-            </div>
+          <article appRecipeListRow [recipeTitle]="recipe.title" [imageUrl]="recipe.imageUrl" subtitle="4 servings">
             <ui-icon-button
               variant="destructive"
               size="sm"

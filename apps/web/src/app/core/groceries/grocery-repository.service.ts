@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { SupabaseClient } from '@supabase/supabase-js';
 import { HouseholdContextService } from '../households/household-context.service';
+import { RecipeRepositoryService } from '../recipes/recipe-repository.service';
 import { SUPABASE_CLIENT } from '../supabase/supabase-client';
 
 export interface GroceryDestination {
@@ -27,6 +28,17 @@ export interface GroceryWeek {
   items: GroceryItem[];
 }
 
+export interface GroceryMealContribution {
+  mealId: string;
+  position: number;
+  scheduledFor: string | null;
+  recipeId: string;
+  title: string;
+  imageUrl: string | null;
+  quantity: number | null;
+  unit: string | null;
+}
+
 export interface IngredientSuggestion {
   name: string;
   category: string | null;
@@ -49,6 +61,17 @@ interface GroceryItemRow {
   gotten_at: string | null;
 }
 
+interface GroceryItemSourceRow {
+  contributed_quantity: number | null;
+  contributed_unit: string | null;
+  meal: {
+    id: string;
+    position: number;
+    scheduled_for: string | null;
+    recipe: { id: string; title: string; image_storage_path: string | null } | null;
+  } | null;
+}
+
 interface CachedGroceryWeek {
   value: GroceryWeek;
   expiresAt: number;
@@ -60,6 +83,7 @@ const WEEK_CACHE_TTL_MS = 60 * 1000;
 export class GroceryRepositoryService {
   private readonly client = inject<SupabaseClient | null>(SUPABASE_CLIENT, { optional: true });
   private readonly household = inject(HouseholdContextService);
+  private readonly recipes = inject(RecipeRepositoryService);
   private ingredientSuggestionsPromise: Promise<IngredientSuggestion[]> | null = null;
   private categoryPreferencesPromise: Promise<GroceryCategoryPreference[]> | null = null;
   private readonly weekByStartsOn = new Map<string, CachedGroceryWeek>();
@@ -192,6 +216,62 @@ export class GroceryRepositoryService {
     if (error) throw error;
     this.forgetWeek(startsOn);
     return this.getWeek(startsOn);
+  }
+
+  async getMealContributions(itemId: string): Promise<GroceryMealContribution[]> {
+    const household = await this.household.get();
+    const { data, error } = await this.requiredClient()
+      .from('grocery_item_sources')
+      .select(
+        'contributed_quantity,contributed_unit,meal:meal_plan_entries(id,position,scheduled_for,recipe:recipes(id,title,image_storage_path))'
+      )
+      .eq('household_id', household.id)
+      .eq('grocery_item_id', itemId)
+      .returns<GroceryItemSourceRow[]>();
+
+    if (error) throw error;
+
+    const contributions = new Map<string, GroceryMealContribution>();
+    const imagePathByRecipe = new Map<string, string>();
+
+    for (const source of data ?? []) {
+      const meal = source.meal;
+      const recipe = meal?.recipe;
+      if (!meal || !recipe) continue;
+
+      const quantity = source.contributed_quantity === null
+        ? null
+        : Number(source.contributed_quantity);
+      const existing = contributions.get(meal.id);
+      if (existing) {
+        if (quantity !== null) existing.quantity = (existing.quantity ?? 0) + quantity;
+        continue;
+      }
+
+      if (recipe.image_storage_path) imagePathByRecipe.set(recipe.id, recipe.image_storage_path);
+      contributions.set(meal.id, {
+        mealId: meal.id,
+        position: meal.position,
+        scheduledFor: meal.scheduled_for,
+        recipeId: recipe.id,
+        title: recipe.title,
+        imageUrl: null,
+        quantity,
+        unit: source.contributed_unit
+      });
+    }
+
+    const meals = [...contributions.values()].sort((left, right) => left.position - right.position);
+    try {
+      const signedUrls = await this.recipes.getSignedImageUrls([...imagePathByRecipe.values()]);
+      for (const meal of meals) {
+        const path = imagePathByRecipe.get(meal.recipeId);
+        if (path) meal.imageUrl = signedUrls.get(path) ?? null;
+      }
+    } catch {
+      // Photo availability must not block the recipe breakdown.
+    }
+    return meals;
   }
 
   async addManualItem(input: {

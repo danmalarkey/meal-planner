@@ -7,7 +7,7 @@ import {
   signal,
   viewChild
 } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, UrlTree } from '@angular/router';
 import {
   GroceryDestination,
   GroceryItem,
@@ -28,6 +28,7 @@ import {
   toLocalDateKey
 } from '../../core/meal-plans/meal-plan-week';
 import { formatRecipeQuantity } from '../../core/recipes/recipe-scaling';
+import { RecipeListRowComponent } from '../../features/recipes/recipe-list-row.component';
 import { WeekNavigationComponent } from '../../features/weeks/week-navigation.component';
 import { UiAlertComponent } from '../../ui/alert/ui-alert.component';
 import { UiButtonComponent } from '../../ui/button/ui-button.component';
@@ -48,9 +49,23 @@ type GroceryGroup = {
   completed: GroceryItem[];
 };
 
+type GroceryMealBreakdown =
+  | { status: 'loading' | 'error' }
+  | {
+      status: 'ready';
+      meals: Array<{
+        id: string;
+        title: string;
+        imageUrl: string | null;
+        subtitle: string | null;
+        detailLink: UrlTree;
+      }>;
+    };
+
 @Component({
   selector: 'app-groceries-page',
   imports: [
+    RecipeListRowComponent,
     UiAlertComponent,
     UiButtonComponent,
     UiChipComponent,
@@ -387,13 +402,18 @@ type GroceryGroup = {
       [open]="editDrawerOpen()"
       title="Edit item"
       size="sm"
+      bodyPadding="flush"
       (openChange)="editDrawerOpen.set($event)"
     >
-      <div class="grocery-drawer-fields">
+      <div
+        class="grocery-drawer-fields grocery-drawer-fields--edit"
+        [attr.tabindex]="editMealBreakdown() ? -1 : null"
+        [attr.data-overlay-autofocus]="editMealBreakdown() ? '' : null"
+      >
         <ui-input
           label="Item"
           [value]="editName()"
-          [autofocusTarget]="true"
+          [autofocusTarget]="!editMealBreakdown()"
           (valueChange)="editName.set($event)"
           (submitted)="saveEditedItem()"
         ></ui-input>
@@ -417,6 +437,33 @@ type GroceryGroup = {
           (valueChange)="editDestinationId.set($event)"
         ></ui-select>
       </div>
+      @if (editMealBreakdown(); as breakdown) {
+        <section class="grocery-meal-breakdown" aria-labelledby="grocery-meal-breakdown-heading">
+          <h3 id="grocery-meal-breakdown-heading">Used in</h3>
+          @if (breakdown.status === 'loading') {
+            <p role="status">Loading recipes…</p>
+          } @else if (breakdown.status === 'error') {
+            <p role="status">Couldn’t load recipes for this item.</p>
+          } @else if (breakdown.status === 'ready') {
+            @if (breakdown.meals.length) {
+              <ul class="grocery-meals" role="list">
+                @for (meal of breakdown.meals; track meal.id) {
+                  <li
+                    appRecipeListRow
+                    [recipeTitle]="meal.title"
+                    [imageUrl]="meal.imageUrl"
+                    [subtitle]="meal.subtitle"
+                    [headingLevel]="4"
+                    [detailLink]="meal.detailLink"
+                  ></li>
+                }
+              </ul>
+            } @else {
+              <p>No recipes found for this item.</p>
+            }
+          }
+        </section>
+      }
       <div drawer-footer class="grocery-drawer-footer">
         <ui-button
           variant="primary"
@@ -522,6 +569,7 @@ export class GroceriesPageComponent implements OnInit {
   protected readonly editingItemId = signal<string | null>(null);
   protected readonly editName = signal('');
   protected readonly editAmount = signal('');
+  protected readonly editMealBreakdown = signal<GroceryMealBreakdown | null>(null);
   protected readonly editCategory = signal<string>('Other');
   protected readonly editDestinationId = signal<string | null>(null);
   protected readonly savingEditedItem = signal(false);
@@ -772,13 +820,53 @@ export class GroceriesPageComponent implements OnInit {
     this.manualCategory.set(category ?? 'Other');
   }
 
-  protected openEditItem(item: GroceryItem): void {
+  protected async openEditItem(item: GroceryItem): Promise<void> {
+    const loadingBreakdown = item.sourceKind === 'meal_plan' ? { status: 'loading' } as const : null;
+    this.editMealBreakdown.set(loadingBreakdown);
     this.editingItemId.set(item.id);
     this.editName.set(item.name);
     this.editAmount.set(this.amount(item) ?? '');
     this.editCategory.set(item.category);
     this.editDestinationId.set(item.destinationId);
     this.editDrawerOpen.set(true);
+
+    if (!loadingBreakdown) return;
+
+    const planWeek = this.board()?.startsOn ?? this.selectedStartsOn();
+    try {
+      const meals = await this.groceries.getMealContributions(item.id);
+      if (this.editMealBreakdown() !== loadingBreakdown) return;
+
+      const recipeCounts = new Map<string, number>();
+      for (const meal of meals) {
+        recipeCounts.set(meal.recipeId, (recipeCounts.get(meal.recipeId) ?? 0) + 1);
+      }
+
+      this.editMealBreakdown.set({
+        status: 'ready',
+        meals: meals.map((meal) => {
+          const amount = this.formatAmount(meal.quantity, meal.unit);
+          const schedule = (recipeCounts.get(meal.recipeId) ?? 0) > 1
+            ? fromLocalDateKey(meal.scheduledFor)?.toLocaleDateString(undefined, { weekday: 'long' })
+              ?? `Meal ${meal.position}`
+            : null;
+
+          return {
+            id: meal.mealId,
+            title: meal.title,
+            imageUrl: meal.imageUrl,
+            subtitle: [amount && `Quantity ${amount}`, schedule].filter(Boolean).join(' · ') || null,
+            detailLink: this.router.createUrlTree(['/recipes', meal.recipeId], {
+              queryParams: { mealPlanEntry: meal.mealId, planWeek, returnTo: '/groceries' }
+            })
+          };
+        })
+      });
+    } catch {
+      if (this.editMealBreakdown() === loadingBreakdown) {
+        this.editMealBreakdown.set({ status: 'error' });
+      }
+    }
   }
 
   protected async saveEditedItem(): Promise<void> {
@@ -939,9 +1027,12 @@ export class GroceriesPageComponent implements OnInit {
   }
 
   protected amount(item: GroceryItem): string | null {
-    if (item.amountText) return item.amountText;
-    const quantity = formatRecipeQuantity(item.quantity);
-    return quantity ? [quantity, item.unit].filter(Boolean).join(' ') : item.unit;
+    return item.amountText || this.formatAmount(item.quantity, item.unit);
+  }
+
+  private formatAmount(quantity: number | null, unit: string | null): string | null {
+    const amount = formatRecipeQuantity(quantity);
+    return amount ? [amount, unit].filter(Boolean).join(' ') : unit;
   }
 
   protected categoryId(category: string): string {

@@ -269,6 +269,7 @@ export class RecipeDetailPageComponent implements OnInit {
   private readonly requestedReturnTo = this.route.snapshot.queryParamMap.get('returnTo');
   private readonly requestedMealPlanEntry = this.route.snapshot.queryParamMap.get('mealPlanEntry');
   private readonly parsedPlanWeek = fromLocalDateKey(this.requestedPlanWeek);
+  private readonly returnsToGroceries = this.requestedReturnTo === '/groceries';
 
   protected readonly planningWeekKey =
     this.parsedPlanWeek &&
@@ -278,25 +279,29 @@ export class RecipeDetailPageComponent implements OnInit {
       : null;
   private readonly hasPlannedMealContext = Boolean(
     this.parsedPlanWeek &&
-      this.requestedReturnTo === '/meal-plan' &&
+      (this.requestedReturnTo === '/meal-plan' || this.returnsToGroceries) &&
       this.requestedMealPlanEntry &&
       /^[0-9a-f-]{36}$/i.test(this.requestedMealPlanEntry)
   );
-  protected readonly backLink = this.planningWeekKey
-    ? `/meal-plan/build/${this.planningWeekKey}`
-    : this.hasPlannedMealContext
-      ? '/meal-plan'
-      : this.requestedReturnTo === '/favorites'
-        ? '/favorites'
-        : '/recipes';
+  protected readonly backLink = this.returnsToGroceries
+    ? '/groceries'
+    : this.planningWeekKey
+      ? `/meal-plan/build/${this.planningWeekKey}`
+      : this.hasPlannedMealContext
+        ? '/meal-plan'
+        : this.requestedReturnTo === '/favorites'
+          ? '/favorites'
+          : '/recipes';
   protected readonly backQueryParams = this.hasPlannedMealContext
     ? { week: this.requestedPlanWeek }
     : null;
-  protected readonly backLabel = this.planningWeekKey || this.hasPlannedMealContext
-    ? 'Back to meal plan'
-    : this.requestedReturnTo === '/favorites'
-      ? 'Favorites'
-      : 'All recipes';
+  protected readonly backLabel = this.returnsToGroceries
+    ? 'Back to groceries'
+    : this.planningWeekKey || this.hasPlannedMealContext
+      ? 'Back to meal plan'
+      : this.requestedReturnTo === '/favorites'
+        ? 'Favorites'
+        : 'All recipes';
 
   protected readonly recipe = signal<RecipeDetail | null>(null);
   protected readonly loading = signal(true);

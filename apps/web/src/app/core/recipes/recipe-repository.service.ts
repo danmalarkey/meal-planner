@@ -128,8 +128,7 @@ export class RecipeRepositoryService {
     if (error) throw error;
 
     const rows = (data ?? []) as RecipeRow[];
-    const signedUrls = await this.signedImageUrls(
-      client,
+    const signedUrls = await this.getSignedImageUrls(
       rows.map((row) => row.image_storage_path).filter((path): path is string => Boolean(path))
     );
 
@@ -183,8 +182,7 @@ export class RecipeRepositoryService {
     if (cookwareResult.error) throw cookwareResult.error;
 
     const row = recipeResult.data as RecipeRow;
-    const signedUrls = await this.signedImageUrls(
-      client,
+    const signedUrls = await this.getSignedImageUrls(
       row.image_storage_path ? [row.image_storage_path] : []
     );
 
@@ -288,10 +286,7 @@ export class RecipeRepositoryService {
     };
   }
 
-  private async signedImageUrls(
-    client: SupabaseClient,
-    paths: string[]
-  ): Promise<Map<string, string>> {
+  async getSignedImageUrls(paths: string[]): Promise<Map<string, string>> {
     if (paths.length === 0) return new Map();
 
     const now = Date.now();
@@ -307,7 +302,7 @@ export class RecipeRepositoryService {
 
     if (pathsToSign.length === 0) return signedUrls;
 
-    const { data, error } = await client.storage
+    const { data, error } = await this.requiredClient().storage
       .from('recipe-images')
       .createSignedUrls(pathsToSign, 3600);
     if (error) throw error;

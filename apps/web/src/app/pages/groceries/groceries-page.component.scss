@@ -217,6 +217,31 @@ button.grocery-item-copy {
   gap: var(--space-4);
 }
 
+.grocery-drawer-fields--edit {
+  padding: var(--space-5) var(--space-4) var(--space-4);
+}
+
+.grocery-meal-breakdown > h3 {
+  padding-inline: var(--space-4);
+  margin: 0;
+  color: var(--color-text-primary);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+}
+
+.grocery-meals {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.grocery-meal-breakdown > p {
+  padding: var(--space-2) var(--space-4) var(--space-4);
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
 .grocery-drawer-footer,
 .grocery-drawer-footer ui-button {
   width: 100%;
@@ -272,6 +297,10 @@ button.grocery-item-copy {
 
   .grocery-drawer-add-another {
     display: block;
+  }
+
+  .grocery-drawer-fields--edit {
+    padding-block: var(--space-4) var(--space-3);
   }
 
   .grocery-page--selecting {
