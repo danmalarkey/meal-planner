@@ -4,7 +4,8 @@ import { filter, firstValueFrom } from 'rxjs';
 import { SupabaseAuthService } from '../../core/auth/supabase-auth.service';
 import { extensionRecipeDraft, isExtensionRecipeId, recipePageUrl } from '../../core/recipes/recipe-extension';
 import {
-  recipeSessionReady, recipeSessionRequest, recipeSessionResponse, type RecipeExtensionAccount
+  recipeSessionReady, recipeSessionRequest, recipeSessionResponse,
+  safariSessionReadyEvent, safariSessionResponseEvent, type RecipeExtensionAccount
 } from '../../core/recipes/recipe-extension-session';
 import { RecipeRepositoryService } from '../../core/recipes/recipe-repository.service';
 import { getRuntimeConfig } from '../../core/runtime-config';
@@ -22,7 +23,12 @@ export class RecipeExtensionSessionComponent {
   private readonly authReady = toObservable(this.auth.ready).pipe(filter(Boolean));
 
   constructor() {
-    if (window.parent !== window) window.postMessage({ type: recipeSessionReady }, location.origin);
+    if (window.parent === window) return;
+    window.postMessage({ type: recipeSessionReady }, location.origin);
+    queueMicrotask(() => {
+      document.documentElement.dataset['mealPlannerSessionReady'] = 'true';
+      document.dispatchEvent(new Event(safariSessionReadyEvent));
+    });
   }
 
   @HostListener('window:message', ['$event'])
@@ -31,13 +37,33 @@ export class RecipeExtensionSessionComponent {
     const request = event.data;
     if (request?.type !== recipeSessionRequest || !isExtensionRecipeId(request.id)) return;
 
+    window.postMessage(await this.respond(request), location.origin);
+  }
+
+  @HostListener('document:meal-planner-safari-session-request', ['$event'])
+  protected async handleSafariRequest(event: Event): Promise<void> {
+    const detail = (event as CustomEvent<unknown>).detail;
+    if (window.parent === window || event.target !== document || typeof detail !== 'string') return;
+    let request;
+    try {
+      request = JSON.parse(detail);
+    } catch {
+      return;
+    }
+    if (request?.type !== recipeSessionRequest || !isExtensionRecipeId(request.id)) return;
+
+    const response = await this.respond(request);
+    document.dispatchEvent(new CustomEvent(safariSessionResponseEvent, { detail: JSON.stringify(response) }));
+  }
+
+  private async respond(request: { id: string; operation: unknown; input: unknown; project: unknown }) {
     const response = { type: recipeSessionResponse, id: request.id };
     try {
       const result = await this.runOperation(request.operation, request.input, request.project);
-      window.postMessage({ ...response, result }, location.origin);
+      return { ...response, result };
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Meal Planner couldn’t complete the request.';
-      window.postMessage({ ...response, error: message }, location.origin);
+      return { ...response, error: message };
     }
   }
 

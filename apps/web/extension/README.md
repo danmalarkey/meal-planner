@@ -1,13 +1,13 @@
 # Save to Meal Planner
 
-The toolbar action reads the structured recipe from the active tab when clicked. In Chrome it opens **Review recipe** beside the original page. The panel uses the Meal Planner sign-in from the same Chrome profile and shows the destination household before saving. The extension checks the connection when first installed, so anyone who needs to sign in can do it before capturing a recipe.
+The toolbar action reads the structured recipe from the active tab when clicked. Chrome opens **Review recipe** in its side panel. Safari opens the same form in a drawer on the recipe page. Both show the destination household before saving. Chrome checks the account when first installed. Safari uses an existing Meal Planner tab in the same window when available, and opens sign-in only when requested.
 
 ## Try it locally
 
 From `apps/web`, run `npm start` and `npm run build:extension`. The unpacked extension is in `dist/recipe-extension/local` and connects to `http://localhost:4300`.
 
 - **Chrome** — Open `chrome://extensions`, turn on Developer mode, click **Load unpacked**, and select the `local` folder. Open the local Meal Planner website in the same Chrome profile to sign in if needed. Pin **Save to Meal Planner (local)** and click it while viewing a recipe page. The local build expects Meal Planner’s development Supabase project.
-- **Safari on Mac** — Run `npm run build:extension -- local safari` and load `dist/recipe-extension/local-safari` using Safari’s temporary extension loader. This build opens the review drawer in a Meal Planner tab. [Apple’s local testing instructions](https://developer.apple.com/documentation/safariservices/running-your-safari-web-extension)
+- **Safari on Mac** — Run `npm run build:extension -- local safari` and load `dist/recipe-extension/local-safari` using Safari’s temporary extension loader. Grant access to Meal Planner if Safari asks. Open a recipe on its original page and click the toolbar button to review and save in the drawer. [Apple’s local testing instructions](https://developer.apple.com/documentation/safariservices/running-your-safari-web-extension)
 
 ## Package for release
 

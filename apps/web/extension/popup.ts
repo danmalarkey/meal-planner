@@ -1,42 +1,56 @@
-import { extensionRecipeParam } from '../src/app/core/recipes/recipe-extension';
 import { extension } from './browser-api';
 import { captureRecipeFromTab } from './capture';
-import { stageRecipe, takeRecipe } from './drafts';
+import { safariShowDrawer, type SafariReply } from './safari-messages';
 
-declare const MEAL_PLANNER_ORIGIN: string;
+declare const MEAL_PLANNER_MATCH: string;
 
 const status = document.querySelector<HTMLElement>('#status')!;
 const retry = document.querySelector<HTMLButtonElement>('#retry')!;
-retry.addEventListener('click', () => void captureRecipe());
-void captureRecipe();
+const allow = document.querySelector<HTMLButtonElement>('#allow-meal-planner')!;
+const mealPlannerPermission = { origins: [MEAL_PLANNER_MATCH] };
+
+retry.addEventListener('click', () => void start());
+allow.addEventListener('click', () => {
+  void extension.permissions.request(mealPlannerPermission).then((granted) => {
+    if (granted) void captureRecipe();
+    else status.textContent = 'Allow access to Meal Planner to review and save this recipe here.';
+  }).catch(() => {
+    status.textContent = 'Open Safari’s Extensions settings and allow Save to Meal Planner to access the Meal Planner website.';
+  });
+});
+void start();
+
+async function start(): Promise<void> {
+  retry.hidden = true;
+  try {
+    if (await extension.permissions.contains(mealPlannerPermission)) {
+      await captureRecipe();
+      return;
+    }
+    status.textContent = 'Allow access to your Meal Planner account so you can save the recipe from this page.';
+    allow.hidden = false;
+  } catch {
+    status.textContent = 'Couldn’t check Safari’s website permissions. Try again.';
+    retry.hidden = false;
+  }
+}
 
 async function captureRecipe(): Promise<void> {
   status.textContent = 'Reading this recipe…';
+  allow.hidden = true;
   retry.hidden = true;
-
-  let draft;
   try {
     const [tab] = await extension.tabs.query({ active: true, currentWindow: true });
     if (tab?.id === undefined) throw new Error('Open a recipe page and try again.');
-    draft = await captureRecipeFromTab(tab.id);
+    const draft = await captureRecipeFromTab(tab.id);
+    await extension.scripting.executeScript({ target: { tabId: tab.id }, files: ['safari-drawer.js'] });
+    const reply = await extension.tabs.sendMessage<SafariReply>(tab.id, {
+      type: safariShowDrawer, recipeId: crypto.randomUUID(), draft
+    }, { frameId: 0 });
+    if (reply?.result !== true) throw new Error('Couldn’t open the recipe drawer. Try again.');
+    window.close();
   } catch (error) {
     status.textContent = error instanceof Error ? error.message : 'Couldn’t read the recipe.';
-    retry.hidden = false;
-    return;
-  }
-
-  const id = crypto.randomUUID();
-  const destination = new URL('/recipes', MEAL_PLANNER_ORIGIN);
-  destination.searchParams.set(extensionRecipeParam, id);
-
-  try {
-    await stageRecipe(id, draft);
-    status.textContent = 'Opening the recipe in Meal Planner…';
-    await extension.tabs.create({ url: destination.href });
-    window.close();
-  } catch {
-    await takeRecipe(id).catch(() => null);
-    status.textContent = 'Couldn’t open Meal Planner. Try again.';
     retry.hidden = false;
   }
 }

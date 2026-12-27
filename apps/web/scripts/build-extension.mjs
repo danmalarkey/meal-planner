@@ -17,6 +17,7 @@ const browser = process.argv[3] ?? 'chrome';
 if (browser !== 'chrome' && browser !== 'safari') throw new Error('Choose chrome or safari.');
 const sidePanel = browser === 'chrome';
 const apiOrigin = target === 'production' ? productionApi : developmentApi;
+const match = new URL(origin).hostname === 'localhost' ? 'http://localhost/*' : `${origin}/*`;
 
 const root = new URL('../', import.meta.url);
 const output = new URL(`dist/recipe-extension/${target}${sidePanel ? '' : '-safari'}/`, root);
@@ -27,20 +28,21 @@ await build({
   absWorkingDir: fileURLToPath(root),
   entryPoints: sidePanel
     ? ['extension/worker.ts', 'extension/review.ts', 'extension/connect.ts', 'extension/session-relay.ts']
-    : ['extension/popup.ts', 'extension/meal-planner-bridge.ts'],
+    : ['extension/popup.ts', 'extension/safari-drawer.ts', 'extension/safari-worker.ts', 'extension/safari-site.ts', 'extension/session-relay.ts'],
   outdir: fileURLToPath(output),
   bundle: true,
   format: 'iife',
   target: sidePanel ? 'chrome116' : 'safari17',
+  loader: { '.html': 'text', '.css': 'text', '.scss': 'text' },
   alias: { 'npm:parse5@7.3.0': 'parse5-recipe' },
   define: {
     MEAL_PLANNER_ORIGIN: JSON.stringify(origin),
-    MEAL_PLANNER_API_ORIGIN: JSON.stringify(apiOrigin)
+    MEAL_PLANNER_API_ORIGIN: JSON.stringify(apiOrigin),
+    MEAL_PLANNER_MATCH: JSON.stringify(match)
   }
 });
 
 const name = target === 'production' ? 'Save to Meal Planner' : `Save to Meal Planner (${target})`;
-const match = new URL(origin).hostname === 'localhost' ? 'http://localhost/*' : `${origin}/*`;
 const manifest = {
   manifest_version: 3,
   name,
@@ -49,22 +51,23 @@ const manifest = {
   permissions: sidePanel ? ['activeTab', 'scripting', 'storage', 'sidePanel'] : ['activeTab', 'scripting', 'storage'],
   icons: { 192: 'icon.png' },
   action: { default_title: name, default_icon: { 192: 'icon.png' }, ...(!sidePanel && { default_popup: 'popup.html' }) },
+  content_scripts: [{
+    matches: [match.replace(/\/\*$/, '/extension/session*')],
+    js: ['session-relay.js'],
+    all_frames: true,
+    run_at: 'document_start'
+  }],
+  content_security_policy: {
+    extension_pages: `script-src 'self'; object-src 'none'; base-uri 'none'; frame-src ${origin}; img-src 'self' data:;`
+  },
   ...(sidePanel ? {
     minimum_chrome_version: '116',
-    background: { service_worker: 'worker.js' },
-    side_panel: { default_path: 'review.html' },
     host_permissions: [match],
-    content_scripts: [{
-      matches: [match.replace(/\/\*$/, '/extension/session*')],
-      js: ['session-relay.js'],
-      all_frames: true,
-      run_at: 'document_start'
-    }],
-    content_security_policy: {
-      extension_pages: `script-src 'self'; object-src 'none'; base-uri 'none'; frame-src ${origin}; img-src 'self' data:;`
-    }
+    background: { service_worker: 'worker.js' },
+    side_panel: { default_path: 'review.html' }
   } : {
-    content_scripts: [{ matches: [match], js: ['meal-planner-bridge.js'], run_at: 'document_start' }]
+    optional_host_permissions: [match],
+    background: { scripts: ['safari-worker.js'], preferred_environment: 'document' }
   })
 };
 

@@ -1,4 +1,6 @@
 :root {
+  width: 18rem;
+  min-width: 18rem;
   color-scheme: light;
   font-family: system-ui, sans-serif;
   color: #111827;
@@ -7,8 +9,6 @@
 
 body {
   box-sizing: border-box;
-  width: 18rem;
-  max-width: 100vw;
   margin: 0;
   padding: 1rem;
 }

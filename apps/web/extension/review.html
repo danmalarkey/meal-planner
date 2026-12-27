@@ -9,7 +9,10 @@
     <script src="review.js" defer></script>
   </head>
   <body>
-    <header><h1>Review recipe</h1></header>
+    <header class="review-heading">
+      <h1>Review recipe</h1>
+      <button id="dismiss-review" class="ghost" type="button" hidden>Close</button>
+    </header>
     <main class="stack">
       <p id="status" role="status">Reading this recipe…</p>
       <form id="review-form" class="stack" hidden>
