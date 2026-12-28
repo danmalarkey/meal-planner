@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { extensionRecipeParam, isExtensionRecipeId, requestExtensionRecipe } from '../../core/recipes/recipe-extension';
 import {
   RecipeRepositoryService,
@@ -28,6 +28,7 @@ type RecipeTimeFilter = 'any' | 'up-to-30' | '31-to-45' | 'over-45';
   imports: [
     RecipeCardComponent,
     RecipeScopeFilterComponent,
+    RouterLink,
     UiAlertComponent,
     UiButtonComponent,
     UiDrawerComponent,
@@ -38,17 +39,23 @@ type RecipeTimeFilter = 'any' | 'up-to-30' | '31-to-45' | 'over-45';
   ],
   template: `
     <section class="page recipe-library-page">
-      <header class="page-header">
+      <header class="page-header recipe-library-header">
         <h1>{{ pageTitle }}</h1>
         @if (libraryView === 'all') {
-          <ui-button
-            variant="primary"
-            size="sm"
-            iconLeading="add"
-            ariaHasPopup="dialog"
-            [ariaExpanded]="recipeImport.open()"
-            (clicked)="recipeImport.show()"
-          >Add recipe</ui-button>
+          <div class="ui-action-row ui-action-row--end recipe-library-actions">
+            <a class="ui-button ui-button--secondary ui-button--sm recipe-library-extension" routerLink="/extensions">
+              Get the browser extension
+            </a>
+            <ui-button
+              class="recipe-library-add"
+              variant="primary"
+              size="sm"
+              iconLeading="add"
+              ariaHasPopup="dialog"
+              [ariaExpanded]="recipeImport.open()"
+              (clicked)="recipeImport.show()"
+            >Add recipe</ui-button>
+          </div>
         }
       </header>
 

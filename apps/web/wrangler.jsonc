@@ -3,8 +3,18 @@
   "name": "meal-planner",
   "account_id": "fc5544f8cd9a5d9f8e6824a9ecdfdac1",
   "compatibility_date": "2026-11-08",
+  "main": "./worker/extension-downloads.js",
+  "rules": [
+    {
+      "type": "Data",
+      "globs": ["**/*.zip"],
+      "fallthrough": true
+    }
+  ],
   "assets": {
     "directory": "./dist/meal-planner-web/browser",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/extension-downloads/*"],
     "not_found_handling": "single-page-application"
   }
 }

@@ -1,0 +1,85 @@
+<section class="extension-install" aria-labelledby="extension-install-heading">
+  @let browser = selectedBrowser();
+  @let safari = browser === 'safari';
+
+  <header class="extension-intro">
+    <h1 id="extension-install-heading">Save recipes to Meal Planner</h1>
+    <p>Found a recipe you want to keep? With the Meal Planner extension, you can save recipes you find on the web right to your recipe list.</p>
+    <p>Pick Chrome or Safari below to get started.</p>
+  </header>
+
+  @if (downloadError(); as message) {
+    <ui-alert variant="danger" [description]="message" />
+  }
+
+  <section class="extension-instructions" aria-labelledby="browser-install-heading">
+    <div class="ui-segmented extension-browser-choices" role="group" aria-label="Browser">
+      <ui-chip
+        label="Chrome"
+        size="sm"
+        [selected]="!safari"
+        [ariaPressed]="!safari"
+        (clicked)="selectBrowser('chrome')"
+      />
+      <ui-chip
+        label="Safari"
+        size="sm"
+        [selected]="safari"
+        [ariaPressed]="safari"
+        (clicked)="selectBrowser('safari')"
+      />
+    </div>
+    <div>
+      <h2 id="browser-install-heading">{{ safari ? 'Safari on Mac' : 'Chrome' }}</h2>
+      @if (safari) {
+        <p>Safari removes this temporary install when you quit Safari or after 24 hours. Keep the download if you want to add it again.</p>
+      } @else {
+        <p>Installs on desktop Chrome and stays installed when you quit.</p>
+      }
+    </div>
+    <div>
+      <ui-button
+        variant="primary"
+        size="sm"
+        [loading]="downloading() === browser"
+        [disabled]="downloading() !== null && downloading() !== browser"
+        loadingLabel="Preparing download"
+        (clicked)="download(browser)"
+      >{{ safari ? 'Download for Safari' : 'Download for Chrome' }}</ui-button>
+    </div>
+    @if (safari) {
+      <ol>
+        <li>Open <strong>Safari → Settings</strong>. If you don’t see a <strong>Developer</strong> tab, open <strong>Advanced</strong> and check <strong>Show features for web developers</strong>.</li>
+        <li>In <strong>Developer</strong>, click <strong>Add Temporary Extension</strong>. Safari may ask you to confirm with Touch ID or your Mac password because this is a test build.</li>
+        <li>In Downloads, select the Safari ZIP. If your Mac already opened it, select the extracted folder.</li>
+        <li>If <strong>Save to Meal Planner</strong> is unchecked in Safari’s <strong>Extensions</strong> settings, check it. Look for the M icon beside the address bar.</li>
+      </ol>
+      <p>To remove it early, select <strong>Save to Meal Planner</strong> under <strong>Temporary</strong> in Safari’s <strong>Extensions</strong> settings and choose <strong>Uninstall</strong>.</p>
+    } @else {
+      <ol>
+        <li>Open your Downloads folder and unzip the file. Keep the extracted folder somewhere you won’t delete it.</li>
+        <li>Open a new tab in Chrome. Type <code>chrome://extensions</code> in the address bar and press Enter.</li>
+        <li>Turn on <strong>Developer mode</strong> at the top right. This shows the button for adding an extension from a folder.</li>
+        <li>Click <strong>Load unpacked</strong> and choose the folder you just extracted. It’s the one that contains <code>manifest.json</code>.</li>
+        <li>Open Chrome’s <strong>Extensions</strong> menu (the puzzle piece beside the address bar) and pin <strong>Save to Meal Planner</strong> so you can find it again.</li>
+      </ol>
+      <p>To uninstall later, return to <code>chrome://extensions</code> and click <strong>Remove</strong> on the Save to Meal Planner card.</p>
+    }
+  </section>
+
+  <hr class="extension-divider" />
+
+  <section class="extension-use" aria-labelledby="save-heading">
+    <h2 id="save-heading">Save your first recipe</h2>
+    <ol>
+      <li>Open a recipe on its original website and click the <strong>Save to Meal Planner</strong> icon in your browser.</li>
+      <li>
+        @if (safari) {
+          If Safari asks for access, allow it for the recipe page you’ve opened and the Meal Planner website.
+        }
+        If you see <strong>Open Meal Planner sign-in</strong>, use it to sign in to your account.
+      </li>
+      <li>Review the recipe and confirm the household shown in the drawer. Click <strong>Save recipe</strong> to add it to Meal Planner.</li>
+    </ol>
+  </section>
+</section>

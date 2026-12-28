@@ -1,0 +1,59 @@
+.extension-install {
+  display: grid;
+  gap: var(--space-5);
+  max-width: var(--content-max-width);
+  margin-inline: auto;
+}
+
+.extension-intro,
+.extension-instructions,
+.extension-divider,
+.extension-use {
+  max-width: var(--measure-reading);
+}
+
+.extension-instructions {
+  display: grid;
+  gap: var(--space-3);
+  color: var(--color-text-secondary);
+}
+
+.extension-browser-choices {
+  justify-self: start;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-chip-active-surface);
+}
+
+.extension-instructions h2 {
+  margin-bottom: var(--space-2);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-h3);
+}
+
+.extension-divider {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-block-start: var(--border-default);
+}
+
+.extension-instructions p,
+.extension-intro p:last-child {
+  margin-bottom: 0;
+}
+
+.extension-install ol {
+  margin: 0;
+  padding-inline-start: var(--space-4);
+}
+
+.extension-install li + li {
+  margin-top: var(--space-2);
+}
+
+@media (max-width: 47.9375rem) {
+  .extension-install {
+    padding-top: var(--space-4);
+  }
+}

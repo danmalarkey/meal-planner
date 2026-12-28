@@ -2,6 +2,10 @@
   display: contents;
 }
 
+.recipe-library-header {
+  align-items: center;
+}
+
 .recipe-library-controls {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -23,6 +27,21 @@
 }
 
 @media (max-width: 47.9375rem) {
+  .recipe-library-header {
+    align-items: stretch;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .recipe-library-actions {
+    flex-wrap: nowrap;
+    gap: var(--space-1);
+  }
+
+  .recipe-library-add {
+    flex: none;
+  }
+
   .recipe-library-toolbar {
     padding-top: var(--space-3);
   }

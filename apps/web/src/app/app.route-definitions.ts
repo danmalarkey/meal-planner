@@ -50,6 +50,12 @@ export function buildRoutes(includeDesignSystem: boolean): Routes {
       data: { recipeScope: 'all' }
     },
     {
+      path: 'extensions',
+      loadComponent: () => import('./pages/extensions/extension-install-page.component')
+        .then((module) => module.ExtensionInstallPageComponent),
+      title: mealPlannerPageTitle('Browser extensions')
+    },
+    {
       path: 'recipes/:recipeId',
       loadComponent: () =>
         import('./pages/recipes/recipe-detail-page.component').then(
